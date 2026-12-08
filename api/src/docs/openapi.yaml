@@ -1,0 +1,633 @@
+openapi: 3.0.3
+info:
+  title: TallerPro API
+  version: 1.0.0
+  description: |
+    API REST de TallerPro: préstamo de herramientas, material por obra y solicitudes de compra.
+    Todas las rutas, salvo /auth y /health, piden `Authorization: Bearer <token>`.
+    Sin token o con token inválido → 401. Con un rol que no corresponde → 403.
+    Los errores siempre tienen la forma `{ "error": { "code", "message", "details?" } }`.
+servers:
+  - url: https://tallerpro-api.onrender.com
+    description: Producción (cambiar por la URL real)
+  - url: http://localhost:3000
+    description: Local
+tags:
+  - name: Auth
+  - name: Usuario
+  - name: Contacto
+  - name: Dispositivos
+  - name: Herramientas
+    description: Proceso 1
+  - name: Préstamos
+    description: Proceso 1
+  - name: Obras
+  - name: Materiales
+    description: Proceso 2
+  - name: Movimientos
+    description: Proceso 2
+  - name: Solicitudes
+    description: Proceso 3
+security:
+  - bearer: []
+
+paths:
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Registro (siempre crea un TRABAJADOR)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password]
+              properties:
+                name: { type: string, example: Juan Pérez }
+                email: { type: string, format: email, example: juan@correo.com }
+                phone: { type: string, example: '9611234567' }
+                password: { type: string, minLength: 8, example: Secreta123 }
+      responses:
+        '201': { description: Registrado, content: { application/json: { schema: { $ref: '#/components/schemas/AuthResponse' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Inicio de sesión
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email, example: dueno@tallerpro.mx }
+                password: { type: string, example: Cambiar123 }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/AuthResponse' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /users/me:
+    get:
+      tags: [Usuario]
+      summary: Perfil del usuario con sesión
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/User' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    patch:
+      tags: [Usuario]
+      summary: Editar nombre o teléfono
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                phone: { type: string }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/User' } } } }
+
+  /contact/info:
+    get:
+      tags: [Contacto]
+      summary: Teléfono, correo y WhatsApp del taller (para los Intents)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  phone: { type: string }
+                  email: { type: string }
+                  whatsapp: { type: string }
+  /contact:
+    post:
+      tags: [Contacto]
+      summary: Enviar el formulario Contáctame
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [subject, message]
+              properties:
+                subject: { type: string, example: Duda con un préstamo }
+                message: { type: string, example: No me aparece el taladro en mis préstamos }
+      responses:
+        '201': { description: Guardado }
+        '400': { $ref: '#/components/responses/BadRequest' }
+
+  /devices:
+    post:
+      tags: [Dispositivos]
+      summary: Registrar el token FCM del celular (al iniciar sesión)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string }
+                platform: { type: string, enum: [android, ios, web], default: android }
+      responses:
+        '201': { description: Registrado }
+  /devices/{token}:
+    delete:
+      tags: [Dispositivos]
+      summary: Desasociar el celular (al cerrar sesión)
+      parameters:
+        - { name: token, in: path, required: true, schema: { type: string } }
+      responses:
+        '204': { description: Eliminado }
+
+  /tools:
+    get:
+      tags: [Herramientas]
+      summary: Catálogo con estado y quién la tiene
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Tool' } } } } }
+    post:
+      tags: [Herramientas]
+      summary: Alta de herramienta (DUEÑO). Si no se manda code, se genera.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                code: { type: string, description: Lo que contendrá el QR }
+                description: { type: string }
+      responses:
+        '201': { description: Creada, content: { application/json: { schema: { $ref: '#/components/schemas/Tool' } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /tools/code/{code}:
+    get:
+      tags: [Herramientas]
+      summary: Buscar por el código leído del QR
+      parameters:
+        - { name: code, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Tool' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /tools/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Herramientas]
+      summary: Detalle
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Tool' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Herramientas]
+      summary: Editar (DUEÑO). status solo AVAILABLE o MAINTENANCE.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                description: { type: string, nullable: true }
+                status: { type: string, enum: [AVAILABLE, MAINTENANCE] }
+      responses:
+        '200': { description: OK }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      tags: [Herramientas]
+      summary: Baja (DUEÑO). Prestada → 409; con historial pasa a mantenimiento.
+      responses:
+        '204': { description: Eliminada }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /loans:
+    get:
+      tags: [Préstamos]
+      summary: Préstamos del taller (DUEÑO), vencidos primero
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [active, overdue, all], default: active } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Loan' } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Préstamos]
+      summary: Tomar una herramienta (TRABAJADOR). Avisa al dueño por push.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [toolCode, dueAt]
+              properties:
+                toolCode: { type: string, example: TP-0001 }
+                projectId: { type: integer, example: 1 }
+                dueAt: { type: string, format: date-time, example: '2026-12-01T19:00:00-06:00' }
+                latitude: { type: number, example: 16.7569 }
+                longitude: { type: number, example: -93.1292 }
+      responses:
+        '201': { description: Creado, content: { application/json: { schema: { $ref: '#/components/schemas/Loan' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /loans/mine:
+    get:
+      tags: [Préstamos]
+      summary: Mis préstamos abiertos (TRABAJADOR)
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Loan' } } } } }
+  /loans/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Préstamos]
+      summary: Detalle (dueño o el trabajador del préstamo)
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Loan' } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /loans/{id}/return:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Préstamos]
+      summary: Devolver con foto (TRABAJADOR dueño del préstamo)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                photoBase64: { type: string, description: JPEG en base64, máx. ~2 MB }
+                note: { type: string }
+      responses:
+        '200': { description: Devuelto, content: { application/json: { schema: { $ref: '#/components/schemas/Loan' } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /loans/{id}/photo:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Préstamos]
+      summary: Foto de la devolución (DUEÑO)
+      responses:
+        '200': { description: Imagen, content: { image/jpeg: {} } }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /projects:
+    get:
+      tags: [Obras]
+      summary: Obras activas (?all=true para el dueño)
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Project' } } } } }
+    post:
+      tags: [Obras]
+      summary: Crear obra (DUEÑO)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProjectInput' }
+      responses:
+        '201': { description: Creada }
+  /projects/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Obras]
+      summary: Detalle
+      responses:
+        '200': { description: OK }
+    put:
+      tags: [Obras]
+      summary: Editar (DUEÑO)
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProjectInput' }
+      responses:
+        '200': { description: OK }
+    delete:
+      tags: [Obras]
+      summary: Cerrar obra (DUEÑO)
+      responses:
+        '204': { description: Cerrada }
+  /projects/{id}/cost:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Obras]
+      summary: Costo de material cargado a la obra (DUEÑO)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  project: { $ref: '#/components/schemas/Project' }
+                  total: { type: number }
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        materialId: { type: integer }
+                        name: { type: string }
+                        unit: { type: string }
+                        quantity: { type: number }
+                        cost: { type: number }
+
+  /materials:
+    get:
+      tags: [Materiales]
+      summary: Catálogo de materiales con stock
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Material' } } } } }
+    post:
+      tags: [Materiales]
+      summary: Crear material (DUEÑO)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                unit: { type: string, default: pieza }
+                stock: { type: number }
+                minStock: { type: number }
+                unitCost: { type: number }
+      responses:
+        '201': { description: Creado }
+  /materials/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Materiales]
+      summary: Detalle
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Material' } } } }
+    put:
+      tags: [Materiales]
+      summary: Editar (DUEÑO). El stock solo cambia con movimientos.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                unit: { type: string }
+                minStock: { type: number }
+                unitCost: { type: number }
+      responses:
+        '200': { description: OK }
+    delete:
+      tags: [Materiales]
+      summary: Borrar (DUEÑO). Con movimientos → 409.
+      responses:
+        '204': { description: Borrado }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /movements:
+    get:
+      tags: [Movimientos]
+      summary: Movimientos (el trabajador ve solo los suyos)
+      parameters:
+        - { name: projectId, in: query, schema: { type: integer } }
+        - { name: materialId, in: query, schema: { type: integer } }
+      responses:
+        '200': { description: OK }
+    post:
+      tags: [Movimientos]
+      summary: Salida a una obra (ambos) o entrada (DUEÑO). Stock bajo → push al dueño.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [materialId, type, quantity]
+              properties:
+                materialId: { type: integer, example: 1 }
+                type: { type: string, enum: [IN, OUT] }
+                quantity: { type: number, example: 20 }
+                projectId: { type: integer, description: Obligatorio en salidas, example: 1 }
+                note: { type: string, example: 20 tornillos para la obra Cocina Centro }
+      responses:
+        '201': { description: Registrado }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /requests:
+    get:
+      tags: [Solicitudes]
+      summary: Solicitudes del taller (DUEÑO)
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [PENDING, APPROVED, REJECTED, ALL], default: PENDING } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/PurchaseRequest' } } } } }
+    post:
+      tags: [Solicitudes]
+      summary: Crear solicitud (TRABAJADOR). Avisa al dueño.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [description, quantity]
+              properties:
+                materialId: { type: integer }
+                projectId: { type: integer }
+                description: { type: string, example: Hoja MDF 15 mm }
+                quantity: { type: number, example: 3 }
+                reason: { type: string, example: Se acabó en bodega }
+      responses:
+        '201': { description: Creada }
+  /requests/mine:
+    get:
+      tags: [Solicitudes]
+      summary: Mis solicitudes (TRABAJADOR)
+      responses:
+        '200': { description: OK }
+  /requests/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Solicitudes]
+      summary: Detalle
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/PurchaseRequest' } } } }
+  /requests/{id}/approve:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Solicitudes]
+      summary: Aprobar (DUEÑO). Avisa al trabajador.
+      responses:
+        '200': { description: OK }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /requests/{id}/reject:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Solicitudes]
+      summary: Rechazar con motivo (DUEÑO). Avisa al trabajador.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, example: Usa las hojas de 18 mm que sobraron }
+      responses:
+        '200': { description: OK }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer }
+  responses:
+    BadRequest: { description: Datos inválidos, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Unauthorized: { description: Sin token o token inválido, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Forbidden: { description: El rol no tiene permiso, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    NotFound: { description: No existe, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Conflict: { description: Choca con el estado actual, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code: { type: string, example: CONFLICT }
+            message: { type: string, example: La herramienta ya está prestada }
+            details:
+              type: array
+              items:
+                type: object
+                properties:
+                  field: { type: string }
+                  message: { type: string }
+    User:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        email: { type: string }
+        phone: { type: string, nullable: true }
+        role: { type: string, enum: [OWNER, WORKER] }
+    AuthResponse:
+      type: object
+      properties:
+        token: { type: string }
+        user: { $ref: '#/components/schemas/User' }
+    Tool:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        code: { type: string }
+        description: { type: string, nullable: true }
+        status: { type: string, enum: [AVAILABLE, LOANED, MAINTENANCE] }
+        loanId: { type: integer, nullable: true }
+        holderName: { type: string, nullable: true }
+        dueAt: { type: string, format: date-time, nullable: true }
+        updatedAt: { type: string, format: date-time }
+    Loan:
+      type: object
+      properties:
+        id: { type: integer }
+        toolId: { type: integer }
+        toolName: { type: string }
+        toolCode: { type: string }
+        workerId: { type: integer }
+        workerName: { type: string }
+        projectId: { type: integer, nullable: true }
+        projectName: { type: string, nullable: true }
+        takenAt: { type: string, format: date-time }
+        dueAt: { type: string, format: date-time }
+        returnedAt: { type: string, format: date-time, nullable: true }
+        latitude: { type: number, nullable: true }
+        longitude: { type: number, nullable: true }
+        returnNote: { type: string, nullable: true }
+        hasPhoto: { type: boolean }
+        overdue: { type: boolean }
+    Project:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        client: { type: string, nullable: true }
+        address: { type: string, nullable: true }
+        active: { type: boolean }
+    ProjectInput:
+      type: object
+      properties:
+        name: { type: string }
+        client: { type: string }
+        address: { type: string }
+        active: { type: boolean }
+    Material:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        unit: { type: string }
+        stock: { type: number }
+        minStock: { type: number }
+        unitCost: { type: number }
+        lowStock: { type: boolean }
+        updatedAt: { type: string, format: date-time }
+    PurchaseRequest:
+      type: object
+      properties:
+        id: { type: integer }
+        description: { type: string }
+        quantity: { type: number }
+        reason: { type: string, nullable: true }
+        status: { type: string, enum: [PENDING, APPROVED, REJECTED] }
+        rejectReason: { type: string, nullable: true }
+        requesterId: { type: integer }
+        requesterName: { type: string }
+        materialId: { type: integer, nullable: true }
+        materialName: { type: string, nullable: true }
+        projectId: { type: integer, nullable: true }
+        projectName: { type: string, nullable: true }
+        reviewerName: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        reviewedAt: { type: string, format: date-time, nullable: true }
