@@ -1,0 +1,16 @@
+# Dependencias y secretos
+node_modules/
+.env
+*serviceAccount*.json
+service-account*.json
+
+# Android / Gradle
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.kotlin/
+
+# Sistema
+.DS_Store
