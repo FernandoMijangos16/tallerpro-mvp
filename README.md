@@ -3,7 +3,7 @@
 App Android (Kotlin + Jetpack Compose) con API REST propia (Node.js + Express + PostgreSQL) para controlar
 **herramientas y material de un taller de carpintería**.
 
-- **Integrantes:** Fernando Manuel Mijangos Rodriguez (233373) · _[nombre de la pareja y matrícula]_
+- **Autor:** Fernando Manuel Mijangos Rodriguez (233373) · Universidad Politécnica de Chiapas
 - **URL de la API:** `https://tallerpro-api.onrender.com` _(cámbiala por la tuya después de desplegar)_
 - **Documentación de la API (Swagger):** `<URL de la API>/docs`
 - **Documento de requerimientos:** ver el enlace en Claude Docs (procesos, 21 historias, MoSCoW, wireframes)
@@ -36,7 +36,8 @@ com.tallerpro.app
 
 ## 1. Correr la API en local
 
-Requisitos: Node 20+ y PostgreSQL.
+Requisitos: Node 20+ y PostgreSQL 16 (instalado o en Docker:
+`docker run -d --name tallerpro-db -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=tallerpro -p 5432:5432 postgres:16-alpine`).
 
 ```bash
 cd api
@@ -83,16 +84,4 @@ cd android
 ./gradlew testDebugUnitTest
 ```
 
-> Si falta `gradlew`, ejecútalo una vez desde Android Studio o con `gradle wrapper`.
-
-## Trabajo en pareja (sugerencia)
-
-Ambos deben tener commits frecuentes y saber explicar cualquier endpoint. Una forma de repartirlo:
-
-| Integrante A | Integrante B |
-|---|---|
-| API: auth, users, devices, contact, notificaciones | API: tools, loans, materials, movements, requests |
-| App: auth, sesión, navegación por rol, FCM | App: préstamos con cámara/GPS, material con voz, solicitudes |
-| Pruebas de casos de uso | Pruebas de la API y del ViewModel |
-
-Commits pequeños y descriptivos, por ejemplo: `feat(api): endpoint POST /loans con bloqueo FOR UPDATE`, `feat(app): escaneo de QR con CameraX`, `test: RejectRequestUseCase exige motivo`.
+> Gradle necesita **Java 17 o 21** (`JAVA_HOME`). Android Studio ya trae uno compatible.
