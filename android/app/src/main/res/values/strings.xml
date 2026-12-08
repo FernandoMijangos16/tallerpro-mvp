@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TallerPro</string>
+    <string name="channel_name">Avisos del taller</string>
+    <string name="channel_description">Préstamos, stock bajo y solicitudes de compra</string>
+</resources>
