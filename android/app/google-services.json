@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "469369056761",
+    "project_id": "tallerpro-91cef",
+    "storage_bucket": "tallerpro-91cef.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:469369056761:android:e084f664b68d9c1de96128",
+        "android_client_info": {
+          "package_name": "com.tallerpro.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC99PzjR2uKW2FXIBPLO3S6HyFN96EWqQo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
