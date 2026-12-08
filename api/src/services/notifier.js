@@ -1,4 +1,5 @@
-import admin from 'firebase-admin';
+import { initializeApp, getApps, cert } from 'firebase-admin/app';
+import { getMessaging } from 'firebase-admin/messaging';
 
 /**
  * Envía notificaciones push a los celulares registrados de un usuario o de un rol.
@@ -9,8 +10,8 @@ export function createNotifier(pool, { serviceAccountJson = process.env.FIREBASE
   let messaging = null;
   if (serviceAccountJson) {
     const credentials = JSON.parse(serviceAccountJson);
-    const app = admin.apps.length ? admin.app() : admin.initializeApp({ credential: admin.credential.cert(credentials) });
-    messaging = app.messaging();
+    const app = getApps()[0] ?? initializeApp({ credential: cert(credentials) });
+    messaging = getMessaging(app);
   } else {
     log.warn('[push] FIREBASE_SERVICE_ACCOUNT no está definido: las notificaciones solo se escriben en el log');
   }
