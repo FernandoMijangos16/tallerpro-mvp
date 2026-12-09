@@ -23,13 +23,13 @@ android {
 
     buildTypes {
         debug {
-            // Emulador → API local. Cámbiala por la URL HTTPS desplegada para probar en un celular.
-            buildConfigField("String", "API_URL", "\"http://10.0.2.2:3000/\"")
+            // API desplegada (sirve en emulador y celular). Para la API local en el emulador: "http://10.0.2.2:3000/"
+            buildConfigField("String", "API_URL", "\"https://tallerpro-api-judb.onrender.com/\"")
         }
         release {
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            buildConfigField("String", "API_URL", "\"https://tallerpro-api.onrender.com/\"")
+            buildConfigField("String", "API_URL", "\"https://tallerpro-api-judb.onrender.com/\"")
         }
     }
     compileOptions {

@@ -4,8 +4,8 @@ App Android (Kotlin + Jetpack Compose) con API REST propia (Node.js + Express + 
 **herramientas y material de un taller de carpintería**.
 
 - **Autor:** Fernando Manuel Mijangos Rodriguez (233373) · Universidad Politécnica de Chiapas
-- **URL de la API:** `https://tallerpro-api.onrender.com` _(cámbiala por la tuya después de desplegar)_
-- **Documentación de la API (Swagger):** `<URL de la API>/docs`
+- **URL de la API:** https://tallerpro-api-judb.onrender.com
+- **Documentación de la API (Swagger):** https://tallerpro-api-judb.onrender.com/docs
 - **Documento de requerimientos:** ver el enlace en Claude Docs (procesos, 21 historias, MoSCoW, wireframes)
 
 ## Procesos de negocio del MVP
